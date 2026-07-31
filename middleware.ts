@@ -4,17 +4,6 @@ export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const adminSession = request.cookies.get("admin_session")?.value;
 
-  // 1. Role-Based Routing on Root "/": Admins -> "/admin", Users -> "/"
-  if (pathname === "/") {
-    const isExplicitHome = request.nextUrl.searchParams.get("home") === "true";
-
-    // If authenticated as Admin, automatically route to Admin Panel "/admin"
-    if (adminSession === "authenticated" && !isExplicitHome) {
-      const adminUrl = new URL("/admin", request.url);
-      return NextResponse.redirect(adminUrl);
-    }
-  }
-
   // 2. Role-Based Access Control (RBAC): Protect all /admin routes except /admin/login
   if (pathname.startsWith("/admin") && !pathname.startsWith("/admin/login")) {
     if (adminSession !== "authenticated") {
