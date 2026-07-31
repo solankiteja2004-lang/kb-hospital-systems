@@ -1,0 +1,2 @@
+// Sentry server configuration
+export {};

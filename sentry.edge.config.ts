@@ -1,0 +1,2 @@
+// Sentry edge configuration
+export {};

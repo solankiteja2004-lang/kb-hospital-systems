@@ -1,0 +1,61 @@
+<svg width="600" height="900" viewBox="0 0 600 900" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="doctorCoat" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+    <linearGradient id="scrubsGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="skinTone" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C58C68"/>
+      <stop offset="100%" stop-color="#A56E4A"/>
+    </linearGradient>
+    <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="15" flood-color="#000" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+
+  <!-- Doctor Body Group -->
+  <g filter="url(#softGlow)">
+    <!-- Dark Scrubs -->
+    <path d="M150 450 C150 400, 450 400, 450 450 L500 900 L100 900 Z" fill="url(#scrubsGrad)"/>
+    
+    <!-- White Lab Coat -->
+    <path d="M120 480 C120 420, 230 380, 250 450 L220 900 L80 900 Z" fill="url(#doctorCoat)"/>
+    <path d="M480 480 C480 420, 370 380, 350 450 L380 900 L520 900 Z" fill="url(#doctorCoat)"/>
+    
+    <!-- Neck -->
+    <path d="M260 300 L340 300 L350 380 L250 380 Z" fill="url(#skinTone)"/>
+    
+    <!-- Head & Face -->
+    <ellipse cx="300" cy="240" rx="90" ry="110" fill="url(#skinTone)"/>
+    
+    <!-- Dark Curly Hair -->
+    <path d="M190 220 C180 120, 420 120, 410 220 C430 180, 430 100, 300 90 C170 100, 170 180, 190 220 Z" fill="#1A1110"/>
+    <circle cx="210" cy="200" r="30" fill="#1A1110"/>
+    <circle cx="390" cy="200" r="30" fill="#1A1110"/>
+    <circle cx="200" cy="250" r="35" fill="#1A1110"/>
+    <circle cx="400" cy="250" r="35" fill="#1A1110"/>
+    <circle cx="210" cy="300" r="25" fill="#1A1110"/>
+    <circle cx="390" cy="300" r="25" fill="#1A1110"/>
+
+    <!-- Glasses -->
+    <rect x="235" y="215" width="55" height="40" rx="8" stroke="#1E293B" stroke-width="4" fill="none"/>
+    <rect x="310" y="215" width="55" height="40" rx="8" stroke="#1E293B" stroke-width="4" fill="none"/>
+    <line x1="290" y1="230" x2="310" y2="230" stroke="#1E293B" stroke-width="4"/>
+
+    <!-- Smile -->
+    <path d="M265 295 Q300 325 335 295" stroke="#FFFFFF" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M260 295 Q300 330 340 295" stroke="#8B4513" stroke-width="2" fill="none"/>
+
+    <!-- Stethoscope -->
+    <path d="M230 370 Q210 480 300 520 Q390 480 370 370" stroke="#334155" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <circle cx="300" cy="520" r="18" fill="#94A3B8" stroke="#475569" stroke-width="4"/>
+
+    <!-- Name Tag Badge on Coat -->
+    <rect x="370" y="550" width="110" height="45" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+    <text x="380" y="577" font-family="sans-serif" font-size="14" font-weight="bold" fill="#0F172A">Dr. A. Sharma</text>
+  </g>
+</svg>
