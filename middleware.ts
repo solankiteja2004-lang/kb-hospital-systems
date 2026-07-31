@@ -2,41 +2,36 @@ import { NextResponse, type NextRequest } from "next/server";
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const adminSession = request.cookies.get("admin_session")?.value;
 
-  // 1. Redirect root "/" when onboarding is completed
+  // 1. Role-Based Routing on Root "/": Admins -> "/admin", Users -> "/"
   if (pathname === "/") {
     const isExplicitHome = request.nextUrl.searchParams.get("home") === "true";
-    const onboardingCompleted = request.cookies.get("onboarding_completed")?.value;
-    const userId = request.cookies.get("onboarding_user_id")?.value;
 
-    if (onboardingCompleted === "true" && userId && !isExplicitHome) {
-      const userPortalUrl = new URL(`/patients/${userId}/history`, request.url);
-      return NextResponse.redirect(userPortalUrl);
+    // If authenticated as Admin, automatically route to Admin Panel "/admin"
+    if (adminSession === "authenticated" && !isExplicitHome) {
+      const adminUrl = new URL("/admin", request.url);
+      return NextResponse.redirect(adminUrl);
     }
   }
 
-  // 2. Redirect /patients/[userId]/dashboard to /patients/[userId]/history
-  if (pathname.includes("/patients/") && pathname.endsWith("/dashboard")) {
-    const segments = pathname.split("/");
-    const userId = segments[2] || "usr_guest";
-    const historyUrl = new URL(`/patients/${userId}/history`, request.url);
-    return NextResponse.redirect(historyUrl);
-  }
-
-  // 3. Strict RBAC: Protect all /admin routes except /admin/login
+  // 2. Role-Based Access Control (RBAC): Protect all /admin routes except /admin/login
   if (pathname.startsWith("/admin") && !pathname.startsWith("/admin/login")) {
-    const adminSession = request.cookies.get("admin_session")?.value;
-
     if (adminSession !== "authenticated") {
-      // Direct unauthenticated visitors to Admin Login
       const loginUrl = new URL("/admin/login", request.url);
       return NextResponse.redirect(loginUrl);
     }
+  }
+
+  // 3. Prevent authenticated admins from being stuck on /admin/login
+  if (pathname === "/admin/login" && adminSession === "authenticated") {
+    const adminUrl = new URL("/admin", request.url);
+    return NextResponse.redirect(adminUrl);
   }
 
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/", "/admin/:path*", "/patients/:path*/dashboard"],
+  matcher: ["/", "/admin/:path*"],
 };
