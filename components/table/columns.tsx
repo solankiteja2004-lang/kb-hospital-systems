@@ -23,9 +23,9 @@ export const columns: ColumnDef<Appointment>[] = [
     cell: ({ row }) => {
       const appointment = row.original;
       const patientName =
-        typeof appointment.patient === "object" && appointment.patient?.name
+        typeof appointment.patient === "object" && appointment.patient?.name && appointment.patient.name !== "Valued Patient"
           ? appointment.patient.name
-          : (appointment as any).patientName || (appointment as any).name || "Valued Patient";
+          : (appointment as any).patientName || (appointment as any).name || "Registered Patient";
 
       return <p className="text-xs font-bold text-slate-900">{patientName}</p>;
     },

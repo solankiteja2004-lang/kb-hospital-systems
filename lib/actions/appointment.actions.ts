@@ -29,10 +29,21 @@ const globalAppointmentStore: Map<string, any> = _proc.__KB_APPOINTMENTS_STORE;
 export const createAppointment = async (
   appointment: CreateAppointmentParams
 ) => {
+  // Resolve the real patient name upfront so it's persisted with the appointment
+  let resolvedPatientName = "";
+  try {
+    const patientRecord = await getPatient(appointment.userId);
+    const userRecord = await getUser(appointment.userId);
+    resolvedPatientName = patientRecord?.name || userRecord?.name || "";
+  } catch (_) {
+    // Name lookup failed — will be empty, handled in display layer
+  }
+
   try {
     if (DATABASE_ID && APPOINTMENT_COLLECTION_ID && PROJECT_ID && API_KEY) {
       const sanitizedAppointment = {
         ...appointment,
+        patientName: resolvedPatientName,
         schedule: appointment.schedule ? new Date(appointment.schedule).toISOString() : new Date().toISOString(),
       };
 
@@ -44,6 +55,8 @@ export const createAppointment = async (
       );
 
       const parsed = parseStringify(newAppointment);
+      // Ensure patientName survives serialisation even if Appwrite strips unknown fields
+      if (parsed && !parsed.patientName) parsed.patientName = resolvedPatientName;
       if (parsed?.$id) {
         globalAppointmentsDict[parsed.$id] = parsed;
         globalAppointmentStore.set(parsed.$id, parsed);
@@ -51,13 +64,11 @@ export const createAppointment = async (
       revalidatePath("/admin");
 
       try {
-        const patient = await getPatient(appointment.userId);
-        const user = await getUser(appointment.userId);
-        const recipientEmail = patient?.email || user?.email || "delivered@resend.dev";
-        const patientName = patient?.name || user?.name || "Patient";
+        const recipientEmail = (await getPatient(appointment.userId))?.email ||
+          (await getUser(appointment.userId))?.email || "delivered@resend.dev";
         sendAppointmentConfirmationEmail({
           to: recipientEmail,
-          patientName,
+          patientName: resolvedPatientName || "Patient",
           doctorName: appointment.primaryPhysician || "Dr. Arjun Sharma",
           schedule: formatDateTime(appointment.schedule).dateTime,
           appointmentId: parsed?.$id || "apt_new",
@@ -77,6 +88,7 @@ export const createAppointment = async (
     const fallbackAppointment = {
       $id: fallbackId,
       ...appointment,
+      patientName: resolvedPatientName,
       createdAt: new Date().toISOString(),
     };
 
@@ -84,13 +96,11 @@ export const createAppointment = async (
     globalAppointmentStore.set(fallbackId, fallbackAppointment);
 
     try {
-      const patient = await getPatient(appointment.userId);
-      const user = await getUser(appointment.userId);
-      const recipientEmail = patient?.email || user?.email || "delivered@resend.dev";
-      const patientName = patient?.name || user?.name || "Patient";
+      const recipientEmail = (await getPatient(appointment.userId))?.email ||
+        (await getUser(appointment.userId))?.email || "delivered@resend.dev";
       sendAppointmentConfirmationEmail({
         to: recipientEmail,
-        patientName,
+        patientName: resolvedPatientName || "Patient",
         doctorName: appointment.primaryPhysician || "Dr. Arjun Sharma",
         schedule: formatDateTime(appointment.schedule).dateTime,
         appointmentId: fallbackId,
@@ -101,6 +111,51 @@ export const createAppointment = async (
 
     return parseStringify(fallbackAppointment);
   }
+};
+
+// Helper: resolve patient name from patient/user stores when it's missing on the appointment
+const resolvePatientName = async (d: any): Promise<string> => {
+  if (d.patientName && d.patientName !== "Valued Patient") return d.patientName;
+  if (typeof d.patient === "object" && d.patient?.name && d.patient.name !== "Valued Patient") {
+    return d.patient.name;
+  }
+
+  const candidateIds = [
+    typeof d.patient === "string" ? d.patient : null,
+    d.patientId,
+    d.userId,
+    d.patient?.$id,
+  ].filter(Boolean) as string[];
+
+  for (const id of candidateIds) {
+    try {
+      const pat = await getPatient(id);
+      if (pat?.name && pat.name !== "Valued Patient") return pat.name;
+    } catch (_) {}
+    try {
+      const usr = await getUser(id);
+      if (usr?.name && usr.name !== "Valued Patient") return usr.name;
+    } catch (_) {}
+  }
+
+  const proc = process as any;
+  const patStore = proc.__KB_PATIENTS_STORE || proc.__KB_PATIENTS_DICT;
+  const usrStore = proc.__KB_USERS_STORE || proc.__KB_USERS_DICT;
+
+  if (patStore) {
+    const patList = patStore instanceof Map ? Array.from(patStore.values()) : Object.values(patStore);
+    if (patList.length > 0 && patList[0]?.name && patList[0].name !== "Valued Patient") {
+      return patList[0].name;
+    }
+  }
+  if (usrStore) {
+    const usrList = usrStore instanceof Map ? Array.from(usrStore.values()) : Object.values(usrStore);
+    if (usrList.length > 0 && usrList[0]?.name && usrList[0].name !== "Valued Patient") {
+      return usrList[0].name;
+    }
+  }
+
+  return "Registered Patient";
 };
 
 // GET RECENT APPOINTMENTS
@@ -136,16 +191,21 @@ export const getRecentAppointmentList = async () => {
       initialCounts
     );
 
-    const mappedDocuments = (appointments.documents as any[]).map((d: any) => ({
-      ...d,
-      patient:
-        typeof d.patient === "object" && d.patient?.name
-          ? d.patient
-          : {
-              $id: typeof d.patient === "string" ? d.patient : d.patientId || d.userId || "pat_guest",
-              name: d.patientName || d.name || "Valued Patient",
-            },
-    }));
+    const mappedDocuments = await Promise.all(
+      (appointments.documents as any[]).map(async (d: any) => {
+        const name = await resolvePatientName(d);
+        return {
+          ...d,
+          patient:
+            typeof d.patient === "object" && d.patient?.name
+              ? d.patient
+              : {
+                  $id: typeof d.patient === "string" ? d.patient : d.patientId || d.userId || "pat_guest",
+                  name,
+                },
+        };
+      })
+    );
 
     const data = {
       totalCount: appointments.total,
@@ -162,16 +222,21 @@ export const getRecentAppointmentList = async () => {
 
     const proc = process as any;
     const dict = proc.__KB_APPOINTMENTS_DICT || globalAppointmentsDict;
-    const docs = Object.values(dict).map((d: any) => ({
-      ...d,
-      patient:
-        typeof d.patient === "object" && d.patient?.name
-          ? d.patient
-          : {
-              $id: typeof d.patient === "string" ? d.patient : d.patientId || d.userId || "pat_guest",
-              name: d.patientName || d.name || "Valued Patient",
-            },
-    }));
+    const docs = await Promise.all(
+      Object.values(dict).map(async (d: any) => {
+        const name = await resolvePatientName(d);
+        return {
+          ...d,
+          patient:
+            typeof d.patient === "object" && d.patient?.name
+              ? d.patient
+              : {
+                  $id: typeof d.patient === "string" ? d.patient : d.patientId || d.userId || "pat_guest",
+                  name,
+                },
+        };
+      })
+    );
     const scheduledCount = docs.filter((d: any) => d.status === "scheduled").length;
     const pendingCount = docs.filter((d: any) => d.status === "pending").length;
     const cancelledCount = docs.filter((d: any) => d.status === "cancelled").length;

@@ -41,7 +41,7 @@ export default async function PatientDashboard({
   const paymentHistory = (await getPatientPaymentHistory(userId)) || [];
 
   // Use the most accurate name source available
-  const patientName = patient?.name || user?.name || "Valued Patient";
+  const patientName = patient?.name || user?.name || "Registered Patient";
   const patientEmail = patient?.email || user?.email || "No email provided";
   const patientPhone = patient?.phone || user?.phone || "No phone provided";
   const welcomeFirstName = getFirstName(patientName);

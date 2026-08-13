@@ -21,21 +21,10 @@ export const PatientForm = () => {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
 
-  // Client-side auto check for completed onboarding in localStorage
+  // Preserve home page viewing when visiting root URL
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const urlParams = new URLSearchParams(window.location.search);
-      const isExplicitHome = urlParams.get("home") === "true";
-      const isCompleted = localStorage.getItem("onboarding_completed");
-      const userId = localStorage.getItem("onboarding_user_id");
-
-      if (isCompleted === "true" && userId && !isExplicitHome) {
-        setOnboardingComplete(userId).then(() => {
-          router.push(`/patients/${userId}/new-appointment`);
-        });
-      }
-    }
-  }, [router]);
+    // Keep user on the home page when navigating to Home
+  }, []);
 
   const form = useForm<z.infer<typeof UserFormValidation>>({
     resolver: zodResolver(UserFormValidation),

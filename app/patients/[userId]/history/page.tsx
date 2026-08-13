@@ -22,7 +22,7 @@ const PatientHistoryPage = async ({ params: { userId } }: SearchParamProps) => {
   const appointments = (await getUserAppointments(userId)) || [];
   const payments = (await getPatientPaymentHistory(userId)) || [];
 
-  const patientName = patient?.name || user?.name || "Valued Patient";
+  const patientName = patient?.name || user?.name || "Registered Patient";
 
   return (
     <div className="min-h-screen w-full flex flex-col bg-[#0A122E]">
