@@ -1,8 +1,15 @@
 import Image from "next/image";
 import { PatientForm } from "@/components/forms/PatientForm";
 import { UserNavbar } from "@/components/UserNavbar";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 
-const Home = () => {
+const Home = async () => {
+  const host = (await headers()).get("host");
+
+  if (host === "kb-hospital-admin.vercel.app") {
+    redirect("/admin/login");
+  }
   return (
     <div className="min-h-screen w-full flex flex-col bg-[#060B1E]">
       <UserNavbar />
